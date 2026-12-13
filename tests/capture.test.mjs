@@ -180,7 +180,7 @@ export const tests = [
         try {
           const { page } = h;
           await h.start();
-          await page.click('#gearBtn');
+          await page.click('#menuBtn');
           await page.click(`.seg[data-key="fps"] button[data-v="${fps}"]`);
           await page.click('#settingsSheet .done');
           await h.clip(3000);
@@ -193,7 +193,7 @@ export const tests = [
           // At 30 fps each source frame is kept or counted as a drop. A long gap in the source
           // itself is not a drop (R-19).
           if (fps === 30) {
-            await page.click('#gearBtn');
+            await page.click('#menuBtn');
             const info = await page.$eval('#info', (e) => e.textContent);
             await page.click('#settingsSheet .done');
             let sourceFrames;
@@ -229,7 +229,7 @@ export const tests = [
         const clip2 = f.filter((x) => x.type !== 'hiddenI').slice(-30);
         const rate = (clip2.length - 1) / ((clip2[clip2.length - 1].tsUs - clip2[0].tsUs) / 1e6);
         assert(Math.abs(rate - 30) < 1, `rate ${rate.toFixed(2)}`);
-        await page.click('#gearBtn');
+        await page.click('#menuBtn');
         const info = await page.$eval('#info', (e) => e.textContent);
         console.log(`      ${info.match(/Capture: \w+/)[0]}`);
         assert(!h.errors.length, `page errors: ${h.errors.join(' | ')}`);
@@ -250,7 +250,7 @@ export const tests = [
       try {
         await h0.start();
         await h0.clip(2500);
-        await h0.page.click('#gearBtn');
+        await h0.page.click('#menuBtn');
         const info = await h0.page.$eval('#info', (e) => e.textContent);
         const m = info.match(/Capture: worker \(([a-z]+); ([^;]*); yuv check Y ([\d.]+), U ([\d.]+), V ([\d.]+)/);
         console.log(`      ${m ? m[0] : info}`);
@@ -267,7 +267,7 @@ export const tests = [
         await h.start();
         await h.clip(2500);
         await h.clip(2500);
-        await page.click('#gearBtn');
+        await page.click('#menuBtn');
         const info = await page.$eval('#info', (e) => e.textContent);
         await page.click('#settingsSheet .done');
         assert(/Capture: worker \(yuv/.test(info), `the YUV way was not used: ${info}`);
@@ -307,13 +307,13 @@ export const tests = [
         await h.start();
         await page.waitForFunction(() => localStorage.getItem('neomosh.capture'), null, { timeout: 15000 });
         // D26: no frame-rate hint before a clip was recorded since the app opened (a stale speed).
-        await page.click('#gearBtn');
+        await page.click('#menuBtn');
         const hint = await page.$eval('#fpsHint', (e) => (e.hidden ? '' : e.textContent));
         await page.click('#settingsSheet .done');
         assert(!hint, `no frame-rate hint before the first clip: ${hint}`);
         await h.clip(3000);
         const info = async () => {
-          await page.click('#gearBtn');
+          await page.click('#menuBtn');
           const t = await page.$eval('#info', (e) => e.textContent);
           await page.click('#settingsSheet .done');
           return t;

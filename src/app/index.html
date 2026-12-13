@@ -16,16 +16,12 @@
 <div id="app">
 
   <div id="topBar">
-    <button id="gearBtn" class="topBtn" type="button" aria-label="Settings">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+    <button id="importBtn" class="topBtn" type="button" aria-label="Import a video file">Import</button>
+    <button id="menuBtn" class="topBtn" type="button" aria-label="Menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="2" rx="1"/><rect x="3" y="11" width="18" height="2" rx="1"/><rect x="3" y="16.5" width="18" height="2" rx="1"/></svg>
     </button>
-    <div id="topCenter">
-      <div id="recPill"><span id="recDot"></span><span id="timer">00:00</span><span id="clipLbl"></span></div>
-      <button id="dropBadge" class="badge" type="button" aria-label="Dropped frames">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 1.5 21h21L12 3zm1 15h-2v-2h2v2zm0-4h-2V9h2v5z"/></svg><span id="dropN">0</span>
-      </button>
-    </div>
     <button id="exportBtn" class="topBtn" type="button">Export</button>
+    <input id="fileInput" type="file" accept="video/*" hidden>
   </div>
 
   <div id="ratioBar">
@@ -56,6 +52,12 @@
       </div>
       <div id="lockBadge">AE/AF LOCK</div>
     </div>
+    <div id="status">
+      <div id="recPill"><span id="recDot"></span><span id="timer">00:00</span><span id="clipLbl"></span></div>
+      <button id="dropBadge" class="badge" type="button" aria-label="Dropped frames">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 1.5 21h21L12 3zm1 15h-2v-2h2v2zm0-4h-2V9h2v5z"/></svg><span id="dropN">0</span>
+      </button>
+    </div>
     <div id="toast"></div>
     <div id="lensBar" hidden></div>
     <button id="zoomChip" type="button" aria-label="Zoom: touch to go back to 1×" hidden></button>
@@ -65,13 +67,14 @@
     <span class="lbl">File</span>
     <input id="fileScrub" type="range" min="0" max="1000" step="1" value="0" aria-label="File position">
     <span id="fileTime">00:00 / 00:00</span>
+    <button id="fileClose" type="button" aria-label="Back to the camera">Camera</button>
   </div>
 
   <div id="bottomBar">
-    <div id="modes">
-      <button class="mode active" id="srcCamera" type="button">Camera</button>
-      <button class="mode" id="srcFile" type="button">File</button>
-      <input id="fileInput" type="file" accept="video/*" hidden>
+    <!-- The camera modes: a strip that turns to the right (one mode for now; more modes come as more
+         buttons here). The mode in the centre is the active one. -->
+    <div id="modes" role="tablist" aria-label="Camera mode">
+      <button class="mode active" id="modeDatamosh" data-mode="datamosh" role="tab" aria-selected="true" type="button">Datamosh</button>
     </div>
     <div id="controls">
       <button id="thumbBtn" type="button" aria-label="History"><img id="thumbImg" alt=""></button>
