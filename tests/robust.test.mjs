@@ -28,7 +28,7 @@ export const tests = [
         await h.clip(1200);
         const on = await page.evaluate(() => window.__moshDraws);
         assert(on > 5, `preview on: ${on} pictures on the live view`);
-        await page.click('#gearBtn');
+        await page.click('#menuBtn');
         await page.click('.seg[data-key="preview"] button[data-v="0"]');
         await page.click('#settingsSheet .done');
         await page.evaluate(() => (window.__moshDraws = 0));

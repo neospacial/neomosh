@@ -15,13 +15,13 @@ const el = {
   body: document.body,
   stage: $('stage'), frame: $('frame'), preview: $('preview'), mosh: $('mosh'), overlay: $('overlay'),
   fileVideo: $('fileVideo'), fileInput: $('fileInput'), fileScrub: $('fileScrub'), fileTime: $('fileTime'),
-  srcCamera: $('srcCamera'), srcFile: $('srcFile'), gateFile: $('gateFile'),
+  importBtn: $('importBtn'), fileClose: $('fileClose'), modes: $('modes'), gateFile: $('gateFile'),
   toast: $('toast'), timer: $('timer'), clipLbl: $('clipLbl'), shutter: $('shutter'), flip: $('flip'),
   thumbBtn: $('thumbBtn'), thumbImg: $('thumbImg'), slider: $('opacity'), pct: $('pct'),
   orientBtn: $('orientBtn'), ratios: [...document.querySelectorAll('.ratio')],
   focusBox: $('focusBox'), expoSun: $('expoSun'),
   lensBar: $('lensBar'), zoomChip: $('zoomChip'),
-  gearBtn: $('gearBtn'), exportBtn: $('exportBtn'), dropBadge: $('dropBadge'), dropN: $('dropN'),
+  menuBtn: $('menuBtn'), exportBtn: $('exportBtn'), dropBadge: $('dropBadge'), dropN: $('dropN'),
   gate: $('gate'), gateTitle: $('gateTitle'), gateText: $('gateText'), gateBtn: $('gateBtn'), gateNew: $('gateNew'),
   player: $('player'), playBtn: $('playBtn'), scrub: $('scrub'), playTime: $('playTime'), cards: $('cards'),
   newVideo: $('newVideo'), confirmTitle: $('confirmTitle'), confirmText: $('confirmText'),
@@ -783,20 +783,62 @@ el.fileVideo.addEventListener('ended', () => {
   if (rec && rec.state === ST.RECORDING && S.source === 'file') rec.pause('The file ended.');
   updateFileBar();
 });
-el.srcCamera.addEventListener('click', () => {
+// Back from an imported file to the camera (the Camera button of the file bar, or the active mode).
+function toCamera() {
+  if (S.source !== 'file') return;
   if (!S.hasVideo) {
     toast('The camera is not available.');
     return;
   }
   setSource('camera');
-});
-el.srcFile.addEventListener('click', () => {
+}
+el.fileClose.addEventListener('click', toCamera);
+el.importBtn.addEventListener('click', () => {
   const st = state();
   if (st !== ST.IDLE && st !== ST.PAUSED) return;
-  // A second touch on FILE (or no file yet) selects a file.
+  // Import goes back to the file imported before; a second touch (or no file yet) selects a file.
   if (S.source === 'file' || !S.fileUrl) el.fileInput.click();
   else setSource('file');
 });
+
+/* ---------------- camera modes ---------------- */
+
+// The modes strip turns to the right: the mode in the centre is active. Only Datamosh for now; a new
+// mode is a new button in #modes (index.html) and a case in selectMode.
+let mode = 'datamosh';
+
+function selectMode(name, scroll = true) {
+  const b = el.modes.querySelector(`.mode[data-mode="${name}"]`);
+  if (!b) return;
+  if (name === mode) {
+    toCamera(); // the active mode again: back to the camera from a file
+  } else {
+    const st = state();
+    if (st !== ST.IDLE && st !== ST.PAUSED) return;
+    mode = name;
+  }
+  for (const x of el.modes.querySelectorAll('.mode')) {
+    x.classList.toggle('active', x === b);
+    x.setAttribute('aria-selected', String(x === b));
+  }
+  if (scroll) b.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+}
+
+el.modes.querySelectorAll('.mode').forEach((b) => b.addEventListener('click', () => selectMode(b.dataset.mode)));
+// A swipe on the strip: the mode that stops in the centre becomes active.
+let modeScroll = 0;
+el.modes.addEventListener('scroll', () => {
+  clearTimeout(modeScroll);
+  modeScroll = setTimeout(() => {
+    const r = el.modes.getBoundingClientRect(), mid = r.left + r.width / 2;
+    let best = null, d = Infinity;
+    for (const b of el.modes.querySelectorAll('.mode')) {
+      const q = b.getBoundingClientRect(), e = Math.abs(q.left + q.width / 2 - mid);
+      if (e < d) [best, d] = [b, e];
+    }
+    if (best && best.dataset.mode !== mode) selectMode(best.dataset.mode, false);
+  }, 120);
+}, { passive: true });
 el.fileInput.addEventListener('change', () => openFile(el.fileInput.files && el.fileInput.files[0]));
 
 /* ---------------- capture probe (D22) ---------------- */
@@ -866,9 +908,8 @@ function refreshUI() {
   const st = state();
   const idleOrPaused = st === ST.IDLE || st === ST.PAUSED;
   el.shutter.disabled = !(S.source === 'file' ? !!S.fileUrl : S.hasVideo) || !(idleOrPaused || st === ST.RECORDING);
-  el.srcCamera.disabled = el.srcFile.disabled = !idleOrPaused;
-  el.srcCamera.classList.toggle('active', S.source === 'camera');
-  el.srcFile.classList.toggle('active', S.source === 'file');
+  el.importBtn.disabled = el.fileClose.disabled = !idleOrPaused;
+  el.modes.querySelectorAll('.mode').forEach((b) => (b.disabled = !idleOrPaused && !b.classList.contains('active')));
   // D25: a file clip in the capture worker: the <video> does not move, so the view shows the decoded output.
   el.body.dataset.capture = rec && st === ST.RECORDING ? rec.captureMode || '' : '';
   // D24: Bloom while paused, when there are frames; held down while blooming.
@@ -1418,7 +1459,7 @@ el.flip.addEventListener('click', flipCamera);
 el.ratios.forEach((b) => b.addEventListener('click', () => setAspect(b.dataset.a)));
 el.orientBtn.addEventListener('click', setOrient);
 el.slider.addEventListener('input', () => setOpacity(el.slider.value));
-el.gearBtn.addEventListener('click', () => {
+el.menuBtn.addEventListener('click', () => {
   refreshUI();
   updateStorageInfo();
   openSheet('settings');

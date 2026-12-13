@@ -18,8 +18,8 @@ function testVideo() {
   return f;
 }
 
-// Select a file with the FILE button (the real file picker flow).
-async function pickFile(page, file, button = '#srcFile') {
+// Select a file with the Import button (the real file picker flow).
+async function pickFile(page, file, button = '#importBtn') {
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click(button)]);
   await chooser.setFiles(file);
   await page.waitForSelector('body[data-source="file"]');
@@ -80,20 +80,20 @@ export const tests = [
         const c1 = (await h.db()).frames;
         for (let i = 1; i < c1.length; i++) assert(Math.abs(c1[i].tsUs - c1[i - 1].tsUs - 33333) <= 1, `file clip: frame ${i} after ${c1[i].tsUs - c1[i - 1].tsUs} us`);
         assert(Math.abs(c1.length - Math.round((fs1.t - 1.0) * 30)) <= 1, `file clip: ${c1.length} frames for ${(fs1.t - 1.0).toFixed(3)} s of the file`);
-        await page.click('#gearBtn');
+        await page.click('#menuBtn');
         assert(/Capture: file/.test(await page.$eval('#info', (e) => e.textContent)), 'the file clip is in the capture worker');
         await page.click('#settingsSheet .done');
         assert(await page.isVisible('#fileBar') && await page.isVisible('#overlay'), 'scrubber and overlay when paused');
         await h.shot('file_paused');
 
         // Clip 2: the camera.
-        await page.click('#srcCamera');
+        await page.click('#modeDatamosh');
         await page.waitForSelector('body[data-source="camera"]');
         assert(!(await page.isVisible('#fileBar')), 'no file scrubber with the camera');
         await h.clip(1500);
 
         // Clip 3: the file again (no new picker), to its end: an automatic pause.
-        await page.click('#srcFile');
+        await page.click('#importBtn');
         await page.waitForSelector('body[data-source="file"]');
         await seekFile(page, 5.0);
         await page.click('#shutter');
@@ -156,8 +156,8 @@ export const tests = [
         const s = db.sessions[0];
         const m = checkMp4(await h.exportMp4('nocam.mp4'), s.w, s.h);
         assert(m.count === db.frames.length - 1, 'one cut, Mosh');
-        const cam = await page.$eval('#srcCamera', (b) => b.click() || document.body.dataset.source);
-        assert(cam === 'file', 'without a camera, CAMERA must not switch the source');
+        const cam = await page.$eval('#fileClose', (b) => b.click() || document.body.dataset.source);
+        assert(cam === 'file', 'without a camera, the Camera button must not switch the source');
         assert(!h.errors.length, `page errors: ${h.errors.join(' | ')}`);
       } finally {
         await h.close();
@@ -188,14 +188,14 @@ export const tests = [
         assert(vw === '480x640', `the <video> shows the file turned: ${vw}`);
         await page.click('.ratio[data-a="4:3"]');
         await h.clip(1000);
-        await page.click('#gearBtn');
+        await page.click('#menuBtn');
         const info = await page.$eval('#info', (e) => e.textContent);
         await page.click('#settingsSheet .done');
         assert(/Capture: file/.test(info), `the turned file is in the capture worker: ${info}`);
         // WebM: not an MP4/MOV file -> real time (the page path), and it still records.
         await pickFile(page, webm);
         await h.clip(1000);
-        await page.click('#gearBtn');
+        await page.click('#menuBtn');
         const info2 = await page.$eval('#info', (e) => e.textContent);
         await page.click('#settingsSheet .done');
         assert(/Capture: page \(file: not an MP4\/MOV/.test(info2), `WebM: real time: ${info2}`);
