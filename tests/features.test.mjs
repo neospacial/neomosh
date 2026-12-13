@@ -38,7 +38,7 @@ export const tests = [
       try {
         const { page } = h;
         await h.start();
-        await page.click('#gearBtn');
+        await page.click('#menuBtn');
         await page.click('.seg[data-key="size"] button[data-v="1080"]');
         await page.click('#settingsSheet .done');
         await page.click('.ratio[data-a="16:9"]');
