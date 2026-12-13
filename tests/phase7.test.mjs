@@ -8,7 +8,7 @@ const skip = () => console.log('      (skipped: Playwright is not available)');
 
 // Open the settings sheet, run fn(page), close it.
 async function settings(h, fn) {
-  await h.page.click('#gearBtn');
+  await h.page.click('#menuBtn');
   await h.page.waitForSelector('body[data-sheet="settings"]');
   await fn(h.page);
   await h.page.click('#settingsSheet .done');
@@ -158,7 +158,7 @@ export const tests = [
         await h.start();
         await h.clip(1500);
         await h.clip(1000);
-        await page.click('#gearBtn');
+        await page.click('#menuBtn');
         await page.waitForSelector('#selfTest:visible');
         await page.click('#selfTest');
         await page.waitForSelector('#selfTestOut[data-result]', { timeout: 60000 });
@@ -203,7 +203,7 @@ export const tests = [
         await h.start();
         await h.clip(1500);
         await h.clip(1000);
-        await page.click('#gearBtn');
+        await page.click('#menuBtn');
         await page.click('#selfTest');
         await page.waitForSelector('#selfTestOut[data-result]', { timeout: 90000 });
         const out = await page.$eval('#selfTestOut', (e) => e.textContent);
@@ -227,9 +227,10 @@ export const tests = [
         await h.start();
         const accent = () => page.$eval('.seg[data-key="theme"] button.active', (b) => getComputedStyle(b).backgroundColor);
         const core = () => page.$eval('#core', (c) => getComputedStyle(c).backgroundColor);
-        await page.click('#gearBtn');
+        await page.click('#menuBtn');
         assert(await page.$eval('html', (e) => e.dataset.theme) === 'default', 'the default theme');
-        assert(await accent() === 'rgb(153, 255, 0)', 'Default: #99ff00 accent');
+        assert(await accent() === 'rgb(204, 255, 0)', 'Default: #ccff00 accent');
+        assert(await page.$eval('#modeDatamosh', (e) => getComputedStyle(e).color) === 'rgb(204, 255, 0)', 'Default: the active mode (Datamosh) is #ccff00');
         // D27: Default: the red of the UI is #ff0080; the record button is the orb (the core is clear).
         assert(await page.$eval('#recDot', (e) => getComputedStyle(e).backgroundColor) === 'rgb(255, 0, 128)', 'Default: #ff0080 recording dot');
         assert(await core() === 'rgba(0, 0, 0, 0)' && await page.$eval('.orb', (e) => getComputedStyle(e).display === 'block' && getComputedStyle(e).opacity === '1'), 'Default: the orb when not recording');
@@ -245,10 +246,10 @@ export const tests = [
         await page.click('#shutter');
         await h.waitState('recording');
         await page.waitForTimeout(400);
-        assert(await core() === 'rgb(153, 255, 0)' && await page.$eval('.orb', (e) => getComputedStyle(e).opacity === '0'), 'Default: the green square while recording');
+        assert(await core() === 'rgb(204, 255, 0)' && await page.$eval('.orb', (e) => getComputedStyle(e).opacity === '0'), 'Default: the green square while recording');
         await page.click('#shutter');
         await h.waitState('paused');
-        await page.click('#gearBtn');
+        await page.click('#menuBtn');
         // The dropped-frames badge has the warning colour of the theme.
         const warn = () => page.$eval('#dropBadge', (e) => getComputedStyle(e).color);
         assert(await warn() === 'rgb(255, 0, 128)', `Default: the badge is #ff0080: ${await warn()}`);
@@ -263,11 +264,11 @@ export const tests = [
         }
         await page.click('#settingsSheet .done');
         // D27: reduced motion: no orb, the solid green button.
-        await page.click('#gearBtn');
+        await page.click('#menuBtn');
         await page.click(`.seg[data-key="theme"] button[data-v="default"]`);
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await page.waitForTimeout(300);
-        assert(await page.$eval('.orb', (e) => getComputedStyle(e).display === 'none') && await core() === 'rgb(153, 255, 0)', 'reduced motion: the solid green button');
+        assert(await page.$eval('.orb', (e) => getComputedStyle(e).display === 'none') && await core() === 'rgb(204, 255, 0)', 'reduced motion: the solid green button');
         await page.emulateMedia({ reducedMotion: 'no-preference' });
         await page.click(`.seg[data-key="theme"] button[data-v="night"]`);
         await page.click('#settingsSheet .done');

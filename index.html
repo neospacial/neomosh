@@ -13,10 +13,10 @@
 <style>
 /* Based on neocamera v1.5.0. */
 :root{
-  /* D26: the Default theme. Green #99ff00 for the accent and for the record colour. */
-  --accent:#99ff00;
+  /* D26: the Default theme. Green #ccff00 for the accent (the active camera mode) and for the record colour. */
+  --accent:#ccff00;
   --rec:#ff0080;   /* the red of the UI (recording dot, delete) */
-  --core:#99ff00;  /* the record button (the square while recording) */
+  --core:#ccff00;  /* the record button (the square while recording) */
   --warn:#ff0080;  /* warnings: the dropped-frames badge, the frame-rate hint */
   --on-accent:#000;
   --text:#fff;
@@ -66,11 +66,18 @@ button[disabled]{cursor:default}
 /* ---------- top chrome ---------- */
 #topBar{flex:0 0 auto;height:46px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 12px}
 .topBtn{height:32px;display:flex;align-items:center}
-#gearBtn{justify-self:start;width:32px;justify-content:center}
-#gearBtn svg{width:24px;height:24px;fill:var(--text)}
-#exportBtn{justify-self:end;font-size:15px;font-weight:600;color:var(--accent);padding:0 4px}
-#exportBtn[disabled]{color:rgba(255,255,255,.28)}
-#topCenter{display:flex;align-items:center;gap:8px}
+/* Import (left) and Export (right) are the same text buttons; the menu is in the centre. */
+#importBtn,#exportBtn{font-size:15px;font-weight:600;color:var(--accent);padding:0 4px;position:relative}
+#importBtn{justify-self:start}
+#exportBtn{justify-self:end}
+#importBtn[disabled],#exportBtn[disabled]{color:rgba(255,255,255,.28)}
+/* The source is an imported file: a dot under Import. */
+body[data-source="file"] #importBtn::after{content:"";position:absolute;left:50%;bottom:-2px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--accent)}
+#menuBtn{justify-self:center;width:40px;justify-content:center}
+#menuBtn svg{width:24px;height:24px;fill:var(--text)}
+/* The time and the dropped frames: on the top of the view. */
+#status{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:8px;pointer-events:none}
+#status>*{pointer-events:auto}
 #recPill{
   display:none;align-items:center;gap:7px;
   background:rgba(0,0,0,.55);border-radius:16px;padding:5px 12px;
@@ -125,6 +132,7 @@ body[data-source="file"] #preview{visibility:hidden}
 body[data-source="file"][data-state="paused"] #fileBar,body[data-source="file"][data-state="idle"] #fileBar{display:flex}
 #fileBar .lbl{font-size:13px;color:#8e8e93}
 #fileTime{font-size:13px;font-variant-numeric:tabular-nums;min-width:96px;text-align:right}
+#fileClose{font-size:12px;font-weight:600;color:var(--accent);padding:6px 11px;border-radius:13px;background:var(--chip)}
 #mosh,#overlay{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none}
 /* RECORDING + Mosh preview On: the decoded output (plan §11.2). */
 body[data-state="recording"][data-preview="1"] #mosh,body[data-state="pausing"][data-preview="1"] #mosh{display:block}
@@ -192,8 +200,15 @@ html[data-theme="contrast"] #zoomChip{box-shadow:inset 0 0 0 1.5px #fff}
 .ratio.active{background:var(--accent);color:var(--on-accent)}
 .ratio[disabled],#orientBtn[disabled]{opacity:.35}
 
-#modes{display:flex;align-items:center;justify-content:center;gap:30px;height:38px}
+/* The camera modes: a strip that scrolls (turns) to the right. The padding of half the width puts the
+   first and the last mode in the centre; each mode snaps to the centre. */
+#modes{
+  display:flex;align-items:center;gap:30px;height:38px;padding:0 50%;
+  overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;
+}
+#modes::-webkit-scrollbar{display:none}
 .mode{
+  flex:0 0 auto;scroll-snap-align:center;
   font-size:12px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;
   color:rgba(255,255,255,.82);padding:8px 2px;transition:color .15s ease;
 }
@@ -385,16 +400,12 @@ body[data-confirm="1"] #confirm{display:flex}
 <div id="app">
 
   <div id="topBar">
-    <button id="gearBtn" class="topBtn" type="button" aria-label="Settings">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+    <button id="importBtn" class="topBtn" type="button" aria-label="Import a video file">Import</button>
+    <button id="menuBtn" class="topBtn" type="button" aria-label="Menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="2" rx="1"/><rect x="3" y="11" width="18" height="2" rx="1"/><rect x="3" y="16.5" width="18" height="2" rx="1"/></svg>
     </button>
-    <div id="topCenter">
-      <div id="recPill"><span id="recDot"></span><span id="timer">00:00</span><span id="clipLbl"></span></div>
-      <button id="dropBadge" class="badge" type="button" aria-label="Dropped frames">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 1.5 21h21L12 3zm1 15h-2v-2h2v2zm0-4h-2V9h2v5z"/></svg><span id="dropN">0</span>
-      </button>
-    </div>
     <button id="exportBtn" class="topBtn" type="button">Export</button>
+    <input id="fileInput" type="file" accept="video/*" hidden>
   </div>
 
   <div id="ratioBar">
@@ -425,6 +436,12 @@ body[data-confirm="1"] #confirm{display:flex}
       </div>
       <div id="lockBadge">AE/AF LOCK</div>
     </div>
+    <div id="status">
+      <div id="recPill"><span id="recDot"></span><span id="timer">00:00</span><span id="clipLbl"></span></div>
+      <button id="dropBadge" class="badge" type="button" aria-label="Dropped frames">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 1.5 21h21L12 3zm1 15h-2v-2h2v2zm0-4h-2V9h2v5z"/></svg><span id="dropN">0</span>
+      </button>
+    </div>
     <div id="toast"></div>
     <div id="lensBar" hidden></div>
     <button id="zoomChip" type="button" aria-label="Zoom: touch to go back to 1×" hidden></button>
@@ -434,13 +451,14 @@ body[data-confirm="1"] #confirm{display:flex}
     <span class="lbl">File</span>
     <input id="fileScrub" type="range" min="0" max="1000" step="1" value="0" aria-label="File position">
     <span id="fileTime">00:00 / 00:00</span>
+    <button id="fileClose" type="button" aria-label="Back to the camera">Camera</button>
   </div>
 
   <div id="bottomBar">
-    <div id="modes">
-      <button class="mode active" id="srcCamera" type="button">Camera</button>
-      <button class="mode" id="srcFile" type="button">File</button>
-      <input id="fileInput" type="file" accept="video/*" hidden>
+    <!-- The camera modes: a strip that turns to the right (one mode for now; more modes come as more
+         buttons here). The mode in the centre is the active one. -->
+    <div id="modes" role="tablist" aria-label="Camera mode">
+      <button class="mode active" id="modeDatamosh" data-mode="datamosh" role="tab" aria-selected="true" type="button">Datamosh</button>
     </div>
     <div id="controls">
       <button id="thumbBtn" type="button" aria-label="History"><img id="thumbImg" alt=""></button>
@@ -5939,13 +5957,13 @@ const el = {
   body: document.body,
   stage: $('stage'), frame: $('frame'), preview: $('preview'), mosh: $('mosh'), overlay: $('overlay'),
   fileVideo: $('fileVideo'), fileInput: $('fileInput'), fileScrub: $('fileScrub'), fileTime: $('fileTime'),
-  srcCamera: $('srcCamera'), srcFile: $('srcFile'), gateFile: $('gateFile'),
+  importBtn: $('importBtn'), fileClose: $('fileClose'), modes: $('modes'), gateFile: $('gateFile'),
   toast: $('toast'), timer: $('timer'), clipLbl: $('clipLbl'), shutter: $('shutter'), flip: $('flip'),
   thumbBtn: $('thumbBtn'), thumbImg: $('thumbImg'), slider: $('opacity'), pct: $('pct'),
   orientBtn: $('orientBtn'), ratios: [...document.querySelectorAll('.ratio')],
   focusBox: $('focusBox'), expoSun: $('expoSun'),
   lensBar: $('lensBar'), zoomChip: $('zoomChip'),
-  gearBtn: $('gearBtn'), exportBtn: $('exportBtn'), dropBadge: $('dropBadge'), dropN: $('dropN'),
+  menuBtn: $('menuBtn'), exportBtn: $('exportBtn'), dropBadge: $('dropBadge'), dropN: $('dropN'),
   gate: $('gate'), gateTitle: $('gateTitle'), gateText: $('gateText'), gateBtn: $('gateBtn'), gateNew: $('gateNew'),
   player: $('player'), playBtn: $('playBtn'), scrub: $('scrub'), playTime: $('playTime'), cards: $('cards'),
   newVideo: $('newVideo'), confirmTitle: $('confirmTitle'), confirmText: $('confirmText'),
@@ -6707,20 +6725,62 @@ el.fileVideo.addEventListener('ended', () => {
   if (rec && rec.state === ST.RECORDING && S.source === 'file') rec.pause('The file ended.');
   updateFileBar();
 });
-el.srcCamera.addEventListener('click', () => {
+// Back from an imported file to the camera (the Camera button of the file bar, or the active mode).
+function toCamera() {
+  if (S.source !== 'file') return;
   if (!S.hasVideo) {
     toast('The camera is not available.');
     return;
   }
   setSource('camera');
-});
-el.srcFile.addEventListener('click', () => {
+}
+el.fileClose.addEventListener('click', toCamera);
+el.importBtn.addEventListener('click', () => {
   const st = state();
   if (st !== ST.IDLE && st !== ST.PAUSED) return;
-  // A second touch on FILE (or no file yet) selects a file.
+  // Import goes back to the file imported before; a second touch (or no file yet) selects a file.
   if (S.source === 'file' || !S.fileUrl) el.fileInput.click();
   else setSource('file');
 });
+
+/* ---------------- camera modes ---------------- */
+
+// The modes strip turns to the right: the mode in the centre is active. Only Datamosh for now; a new
+// mode is a new button in #modes (index.html) and a case in selectMode.
+let mode = 'datamosh';
+
+function selectMode(name, scroll = true) {
+  const b = el.modes.querySelector(`.mode[data-mode="${name}"]`);
+  if (!b) return;
+  if (name === mode) {
+    toCamera(); // the active mode again: back to the camera from a file
+  } else {
+    const st = state();
+    if (st !== ST.IDLE && st !== ST.PAUSED) return;
+    mode = name;
+  }
+  for (const x of el.modes.querySelectorAll('.mode')) {
+    x.classList.toggle('active', x === b);
+    x.setAttribute('aria-selected', String(x === b));
+  }
+  if (scroll) b.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+}
+
+el.modes.querySelectorAll('.mode').forEach((b) => b.addEventListener('click', () => selectMode(b.dataset.mode)));
+// A swipe on the strip: the mode that stops in the centre becomes active.
+let modeScroll = 0;
+el.modes.addEventListener('scroll', () => {
+  clearTimeout(modeScroll);
+  modeScroll = setTimeout(() => {
+    const r = el.modes.getBoundingClientRect(), mid = r.left + r.width / 2;
+    let best = null, d = Infinity;
+    for (const b of el.modes.querySelectorAll('.mode')) {
+      const q = b.getBoundingClientRect(), e = Math.abs(q.left + q.width / 2 - mid);
+      if (e < d) [best, d] = [b, e];
+    }
+    if (best && best.dataset.mode !== mode) selectMode(best.dataset.mode, false);
+  }, 120);
+}, { passive: true });
 el.fileInput.addEventListener('change', () => openFile(el.fileInput.files && el.fileInput.files[0]));
 
 /* ---------------- capture probe (D22) ---------------- */
@@ -6790,9 +6850,8 @@ function refreshUI() {
   const st = state();
   const idleOrPaused = st === ST.IDLE || st === ST.PAUSED;
   el.shutter.disabled = !(S.source === 'file' ? !!S.fileUrl : S.hasVideo) || !(idleOrPaused || st === ST.RECORDING);
-  el.srcCamera.disabled = el.srcFile.disabled = !idleOrPaused;
-  el.srcCamera.classList.toggle('active', S.source === 'camera');
-  el.srcFile.classList.toggle('active', S.source === 'file');
+  el.importBtn.disabled = el.fileClose.disabled = !idleOrPaused;
+  el.modes.querySelectorAll('.mode').forEach((b) => (b.disabled = !idleOrPaused && !b.classList.contains('active')));
   // D25: a file clip in the capture worker: the <video> does not move, so the view shows the decoded output.
   el.body.dataset.capture = rec && st === ST.RECORDING ? rec.captureMode || '' : '';
   // D24: Bloom while paused, when there are frames; held down while blooming.
@@ -7342,7 +7401,7 @@ el.flip.addEventListener('click', flipCamera);
 el.ratios.forEach((b) => b.addEventListener('click', () => setAspect(b.dataset.a)));
 el.orientBtn.addEventListener('click', setOrient);
 el.slider.addEventListener('input', () => setOpacity(el.slider.value));
-el.gearBtn.addEventListener('click', () => {
+el.menuBtn.addEventListener('click', () => {
   refreshUI();
   updateStorageInfo();
   openSheet('settings');
