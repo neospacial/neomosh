@@ -8,5 +8,8 @@
     "build": "node tools/build.mjs",
     "test": "node tests/run.mjs",
     "bench": "node tools/bench.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
   }
 }

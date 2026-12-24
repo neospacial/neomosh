@@ -38,7 +38,7 @@ export const run = (cmd, args) => spawnSync(cmd, args, { maxBuffer: 1 << 30 });
 // cameraFile: a .y4m file for the fake camera. init: an extra init script (a function). hash: added to the page URL (for example '#debug').
 export async function openApp(name, { camera = true, init = null, hash = '', cameraFile = null, args: extra = [] } = {}) {
   fs.mkdirSync(OUT_DIR, { recursive: true });
-  fs.writeFileSync(path.join(OUT_DIR, 'app.html'), buildPage('app/index.html'));
+  fs.writeFileSync(path.join(OUT_DIR, 'app.html'), buildPage('app/index.html', { minify: true })); // the shipped page
   const srv = await serve(OUT_DIR);
   const args = camera ? ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] : [];
   if (cameraFile) args.push(`--use-file-for-fake-video-capture=${cameraFile}`); // a .y4m file as the camera

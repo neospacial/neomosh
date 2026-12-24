@@ -63,11 +63,11 @@ The app keeps the video in the browser storage (IndexedDB). When you open the ap
 
 ## Development
 
-Requirements: Node.js 20 or later. FFmpeg and ffprobe for the tests.
+Requirements: Node.js 20 or later. Run `npm install` once: it installs the minifier (esbuild), which only the build uses. The pages have no libraries. FFmpeg and ffprobe for the tests.
 
 | Command | Result |
 |---|---|
-| `node tools/build.mjs` | Makes `dist/neomosh-v0.5.0.html` and `dist/neomosh-bench-v0.5.0.html`, and copies the app to `index.html` (the page for GitHub Pages) |
+| `node tools/build.mjs` | Makes `dist/neomosh-v0.5.0.html` (minified), `dist/neomosh-v0.5.0-documented.html` (the same app with all comments and names, for reading and debugging), and `dist/neomosh-bench-v0.5.0.html`, and copies the minified app to `index.html` (the page for GitHub Pages) |
 | `node tools/build-wasm.mjs` | Compiles `src/codec/wasm/kernels.c` to WebAssembly (needs clang with the wasm32 target). Only after a change to the C code: the compiled module is in the repository |
 | `node tests/run.mjs [filter]` | Runs the tests. Output files go to `tests/out/` |
 | `node tools/bench.mjs [frames]` | Runs the encoder benchmark in Node |
@@ -97,7 +97,7 @@ The tests encode synthetic video, write an Annex B `.264` file and an `.mp4` fil
 | `src/mux/` | MP4 muxer and lossless export (remux) |
 | `tools/build.mjs` | Inlines all sources into one HTML file for each page |
 | `tests/` | Node tests |
-| `dist/` | Built files |
+| `dist/` | Built files. The app is minified; `-documented` is the same app, not minified |
 
 ## Known limits
 
